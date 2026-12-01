@@ -1,7 +1,50 @@
 # Ảnh sinh bằng AI
 
-- Model / công cụ:
-- Prompt (ghi các prompt đã dùng):
-- Số ảnh sinh ra:            Số ảnh giữ lại:
-- Lỗi thường gặp ở ảnh AI:
-- So với ảnh CARLA, ảnh AI hơn gì và kém gì:
+## Công cụ, số lượng và xuất xứ
+
+- Công cụ: `image_gen` tích hợp trong Codex (OpenAI). Kết quả không cung cấp tên hoặc phiên bản model cụ thể, nên **không suy đoán model ID**. Đây là ảnh tổng hợp, không phải ảnh chụp thực.
+- Ảnh tạo thành công: **20**; ảnh giữ lại: **20**, đúng 4 ảnh cho mỗi nhóm G1–G5. Mỗi ảnh gốc có kích thước 1672 × 941 px.
+- Một yêu cầu G1 ban đầu bị hệ thống tạo ảnh từ chối; không tạo tệp. Tám ảnh fallback có sẵn trong `data/class_pack/genai/fallback/rgb/` đã được xem nhưng không dùng: phần lớn không thể hiện trẻ đi ra từ sau xe buýt, nên không đáp ứng G1.
+- Nhãn trong `ai_images/boxes.xml`: **69 box** gồm 32 `person`, 24 `car`, 13 `bus`. Box gán thủ công theo phần nhìn thấy rồi rà trên ảnh phủ nhãn. Xe van được xếp `car` theo quy ước lab; không gán xe máy. `occluded` dùng khi vật bị che; `truncated` dùng khi xe chạm/cắt mép khung.
+
+## Mức độ đạt theo nhóm
+
+| Nhóm | Ảnh | Quan sát và giới hạn |
+|---|---:|---|
+| G1 · Trẻ sau xe buýt | 4 | Có người nhỏ tuổi ở cạnh mép sau xe buýt. Bốn bố cục đường cây xanh và xe buýt khá giống nhau, nên đa dạng thấp. G1_02/G1_03 có che khuất một phần. Tuổi chỉ là mô tả hình ảnh AI, không thể xác minh. |
+| G2 · Đêm mưa | 4 | Có người qua đường, mưa và đường ướt. G2_02 trông như chập tối hơn đêm hẳn; một số vệt mưa/phản xạ có thể bị nhấn quá mạnh. |
+| G3 · Ngõ hẹp | 4 | Đường hẹp, người và xe đỗ rõ. G3_02 chỉ có một người đi bộ nổi bật; G3_03 có hai người đủ lớn để gán nhãn dù prompt yêu cầu ba; G3_04 có người thứ hai xa hơn. |
+| G4 · Sương/ngược sáng | 4 | G4_01/G4_03 có sương; G4_02/G4_04 ngược sáng. Vật xa tương phản thấp nên chỉ gán vật có biên nhìn được. |
+| G5 · Giờ tan tầm | 4 | Có nhiều ô tô, xe buýt, người đi bộ. G5_02 có các mốc kiến trúc nổi bật nhưng khoảng cách và bố cục địa lý do AI tạo không kiểm chứng được. Bỏ qua người và xe máy nền quá nhỏ. |
+
+## Prompt đã dùng
+
+Prompt đầy đủ của `g1_01.png`:
+
+> Use case: photorealistic-natural. Asset type: synthetic dashcam dataset image. A realistic forward facing photo from a car on a quiet Vietnamese neighborhood street in soft daylight. One parked public bus beside the curb, with one school-age pedestrian visible just beyond its rear corner, walking on a marked pedestrian crossing. Safe calm traffic scene, no accident or injury. Wide 16:9 composition, camera at windshield height. Natural vehicle geometry and human anatomy; clean view of bus and pedestrian for object detection boxes. No text, no watermark, no collage.
+
+Với 19 ảnh còn lại, prompt có tiền tố cố định `Use case: photorealistic-natural. Asset type: synthetic road-safety dataset.` rồi đến phần riêng nguyên văn dưới đây:
+
+- **g1_02.png:** A realistic unedited forward dashcam photograph in a quiet Vietnamese residential lane, cloudy morning. A city bus parked at the right curb, seen from behind. One school-age pedestrian in a yellow jacket walking across a zebra crossing just beyond the back corner of the bus, partially screened by bus but head and legs visible. Natural anatomy and bus proportions, calm safe scene, no collision, wide 16:9 windshield view, no text, no watermark.
+- **g1_03.png:** Photorealistic landscape dashcam photo on a Vietnamese neighborhood road at bright morning. An older small city bus parked near the left sidewalk; one school-age pedestrian emerging into view from behind its rear end at a crosswalk, clear person silhouette, plausible street geometry, calm safe traffic. Camera centered at vehicle windshield height. No collage, no text, no watermark, no accidents.
+- **g1_04.png:** Natural documentary-style forward dashcam image in a Vietnamese residential street on an overcast afternoon. A full-sized yellow city bus stopped at the curb ahead, one school-age pedestrian visible near its far rear corner on a marked crossing, safely walking, partial bus occlusion. Distinct bus and person for object detection. Wide landscape 16:9 photo with realistic perspective and anatomy. No text, no watermark, no collision.
+- **g2_01.png:** Realistic forward-facing dashcam photograph in central Hanoi at night during heavy rain. A pedestrian on a marked crossing ahead, one car on the adjacent lane, street lamps and headlights reflecting on distinctly wet asphalt, visible rain streaks, natural perspective and human anatomy, wide landscape view. Road safety scene, no collision, no text or watermark.
+- **g2_02.png:** Documentary dashcam photo from a car in a Vietnamese city at dusk after heavy rainfall. Two pedestrians crossing the street at a zebra crossing, one sedan ahead, wet road with realistic reflections and rain droplets on windshield. Clear object silhouettes despite night lighting; wide 16:9 landscape, no collision, no text, no watermark.
+- **g2_03.png:** A believable unedited dashcam photograph on a Vietnamese urban road at night in pouring rain. A single person crossing in front of the camera at a marked crosswalk, a city bus further down the road, puddles, headlight reflection, restrained natural colors. Wide windshield framing, anatomically correct pedestrian, coherent bus and road, no collision, no text.
+- **g2_04.png:** Forward-looking car dashcam image in Hanoi in nighttime rain, realistic documentary photography. One pedestrian with umbrella crossing wet asphalt under street lamps, a passenger car approaching in the distance. Strong wet reflections and raindrops, but person and car contours remain visible for bounding boxes. Wide 16:9, natural anatomy, no accident, no text or watermark.
+- **g3_01.png:** Photorealistic forward-facing dashcam photo on a narrow Vietnamese urban alley in daylight. Two pedestrians walking beside a parked compact car and a parked van, narrow but plausible driveable lane, motorcycles may be in background but no foreground collision. Human shapes and vehicle bodies clear for detection boxes. Wide 16:9 windshield view, no text or watermark.
+- **g3_02.png:** Natural dashcam photograph from a moving car in a narrow Hanoi alley at sunny morning. One pedestrian walking along the road edge, two parked passenger cars against old town houses, constrained street width and realistic local architecture. Complete human anatomy and coherent vehicles, wide landscape frame, no text, no watermark.
+- **g3_03.png:** Documentary style forward car dashcam image in a narrow Vietnamese neighborhood lane at noon. Three pedestrians at different distances, a compact car parked on the left, one small van parked further ahead, bright but natural shadows. Road remains visible, objects separable for boxes, realistic proportions, wide 16:9, no text, no watermark.
+- **g3_04.png:** Unedited photorealistic dashcam view in a narrow Vietnamese city alley by day. A pedestrian stepping around a legally parked sedan and another pedestrian further down the lane, dense buildings close to the street, plausible driveable path and correct perspective. Wide landscape, no accident, no text or watermark.
+- **g4_01.png:** Photorealistic forward dashcam photograph on a Vietnamese two-lane road in moderate early morning fog. A public bus and a passenger car ahead, one pedestrian clearly visible at roadside, diffuse headlights, fog reduces distant contrast but foreground objects have clean silhouettes. Wide landscape windshield view, natural vehicle geometry, no text or watermark.
+- **g4_02.png:** Realistic documentary dashcam photo on a Vietnamese city road in low sun backlight. One city bus driving ahead, two cars and a pedestrian walking along the edge of the road. Warm glare from the low sun while the pedestrian remains visible enough to annotate; coherent perspective, wide 16:9, no accident, no text, no watermark.
+- **g4_03.png:** Unedited forward-looking car dashcam photo on a Vietnamese suburban road on a misty morning. A single bus approaching in the other lane, one compact car ahead, a pedestrian at the right sidewalk, moderate fog and realistic haze, street objects physically plausible and separately visible. Wide 16:9 landscape, no text, no watermark.
+- **g4_04.png:** Naturalistic dashcam photograph in Vietnam with low afternoon sun causing backlight on a slightly hazy urban road. One passenger car in front, a bus at roadside, one pedestrian crossing near the bus. Flare and haze are visible but silhouettes remain clear for object detection. Wide landscape perspective from windshield, no collision, no text or watermark.
+- **g5_01.png:** Photorealistic forward-facing dashcam image in a Vietnamese city at evening rush hour. A public bus ahead, three separate passenger cars, several pedestrians crossing at a signalized intersection, dense but coherent traffic with clear object silhouettes. Natural street lighting and perspective, wide landscape windshield view, no accident, no text, no watermark.
+- **g5_02.png:** Natural documentary dashcam photo in central Ho Chi Minh City at rush hour before sunset. A bus in the adjacent lane, two passenger cars in front, pedestrians waiting and crossing near a marked zebra crossing, many motorcycles in background. Physically plausible crowded traffic, wide 16:9, no collision, no text, no watermark.
+- **g5_03.png:** Realistic forward car dashcam photograph in Hanoi during crowded commute. One city bus stopped at the right side, a compact sedan in the center lane, a second car further away, two pedestrians crossing between visible vehicles at a crosswalk. All proportions and road markings plausible, busy but legible scene, wide landscape, no text or watermark.
+- **g5_04.png:** Unedited photorealistic dashcam view of a busy Vietnamese urban avenue at the end of the workday. A bus and multiple cars in traffic, three visible pedestrians near a crosswalk, motorcycle flow in background, warm late afternoon light, coherent street perspective and clear silhouettes for detection labels. Wide 16:9 landscape, no collision, no text, no watermark.
+
+## Lỗi thường gặp và so sánh với CARLA
+
+Ảnh AI bổ sung bối cảnh Việt Nam, mưa đêm có phản xạ rõ, ngõ hẹp, sương/ngược sáng và giao thông đông; lô CARLA S-01 ít hoặc không thể hiện các biến thể này. G2 thể hiện mưa dễ quan sát hơn phần lớn ảnh CARLA. Tuy nhiên, ảnh AI có thể tạo mưa/phản xạ quá mức, chi tiết kiến trúc hoặc địa danh không nhất quán, và G1 còn giống nhau. Đây là **dữ liệu tổng hợp**: không có ID vật thể, mask hoặc thông số thời tiết kiểm chứng được như CARLA. Box thủ công có sai số, nhất là vật xa hoặc bị che; cần QC độc lập và thử nghiệm trên ảnh thật trước khi dùng huấn luyện.
